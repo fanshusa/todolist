@@ -1,489 +1,538 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>待办事项列表</title>
-    <!-- Tailwind CSS v3 -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome -->
-    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
-    <!-- 统一的 Tailwind 配置 -->
+    <title>待办事项列表 - 管理您的任务，提高工作效率</title>
+    <meta name="description" content="简洁高效的任务管理工具，帮助您记录、跟踪和完成日常任务">
+
+    <!-- Tailwind CSS 多源回退加载 -->
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#3b82f6',
-                        secondary: '#60a5fa',
-                        accent: '#2563eb',
-                        neutral: '#f3f4f6',
-                        'neutral-dark': '#e5e7eb',
-                        'text-primary': '#1f2937',
-                        'text-secondary': '#6b7280'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif']
-                    },
-                    boxShadow: {
-                        'card': '0 2px 4px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1)'
-                    },
-                    animation: {
-                        'fade-in': 'fadeIn 0.3s ease-in-out',
-                        'slide-in': 'slideIn 0.3s ease-in-out'
-                    },
-                    keyframes: {
-                        fadeIn: {
-                            '0%': { opacity: '0' },
-                            '100%': { opacity: '1' }
-                        },
-                        slideIn: {
-                            '0%': { transform: 'translateY(-10px)', opacity: '0' },
-                            '100%': { transform: 'translateY(0)', opacity: '1' }
-                        }
-                    }
-                }
+        (function () {
+            var sources = [
+                'https://cdn.tailwindcss.com',
+                'https://unpkg.com/tailwindcss@^3/dist/tailwind.min.js',
+                'https://cdn.jsdelivr.net/npm/tailwindcss@3.4.1/dist/tailwind.min.js'
+            ];
+            var i = 0;
+            function load(src) {
+                var s = document.createElement('script');
+                s.src = src;
+                s.onload = function () { /* loaded */ };
+                s.onerror = function () { i++; if (i < sources.length) load(sources[i]); };
+                document.head.appendChild(s);
+            }
+            load(sources[i]);
+        })();
+    </script>
+
+    <!-- Font Awesome (使用 jsDelivr 替代 cdnjs) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+
+    <style>
+        /* 自定义动画 */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
         }
-    </script>
-    <style type="text/tailwindcss">
-        @layer utilities {
-            .content-auto {
-                content-visibility: auto;
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
             }
-            .glass-effect {
-                background: rgba(255, 255, 255, 0.8);
-                backdrop-filter: blur(10px);
-                -webkit-backdrop-filter: blur(10px);
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
-            .task-card-hover {
-                @apply transition-all duration-200 hover:shadow-md hover:-translate-y-1;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .task-card {
+            transition: all 0.25s ease;
+            border-radius: 0.75rem;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        }
+
+        .completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes pulseSoft {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 10px 20px rgba(59, 130, 246, 0.2);
             }
-            .btn-primary {
-                @apply bg-primary text-white px-4 py-2 rounded-lg hover:bg-accent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50;
+
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 15px 30px rgba(59, 130, 246, 0.3);
             }
-            .btn-outline {
-                @apply border border-primary text-primary px-4 py-2 rounded-lg hover:bg-primary hover:text-white transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50;
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 10px 20px rgba(59, 130, 246, 0.2);
             }
-            .btn-sm {
-                @apply px-3 py-1 text-sm;
-            }
-            .input-primary {
-                @apply border border-neutral-dark rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200;
-            }
-            .badge {
-                @apply inline-block px-2 py-1 text-xs font-semibold rounded-full;
-            }
-            .badge-primary {
-                @apply bg-primary bg-opacity-10 text-primary;
-            }
-            .badge-success {
-                @apply bg-green-100 text-green-800;
-            }
-            .badge-warning {
-                @apply bg-yellow-100 text-yellow-800;
-            }
+        }
+
+        .fab-animate {
+            animation: pulseSoft 2s infinite;
+        }
+
+        .overdue {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+            color: #dc2626;
+        }
+
+        .due-today {
+            background-color: #eff6ff;
+            border-color: #bfdbfe;
+            color: #2563eb;
+        }
+
+        .due-soon {
+            background-color: #f0f9ff;
+            border-color: #bae6fd;
+            color: #0284c7;
+        }
+
+        /* 主题皮肤 */
+        body.theme-light {
+            background: linear-gradient(to bottom, #f9fafb, #f3f4f6) !important;
+        }
+
+        body.theme-dark {
+            background: linear-gradient(to bottom, #0b1220, #0f172a) !important;
+            color: #e5e7eb;
+        }
+
+        body.theme-eye {
+            background: linear-gradient(to bottom, #f1f8e9, #e8f5e9) !important;
+        }
+
+        .theme-dark .bg-white {
+            background-color: #0f172a !important;
+        }
+
+        .theme-dark .text-gray-900,
+        .theme-dark .text-gray-800 {
+            color: #e5e7eb !important;
+        }
+
+        .theme-dark .text-gray-700,
+        .theme-dark .text-gray-600 {
+            color: #cbd5e1 !important;
+        }
+
+        .theme-dark .text-gray-500 {
+            color: #94a3b8 !important;
+        }
+
+        .theme-dark .bg-gray-100,
+        .theme-dark .bg-gray-50 {
+            background-color: #0b1220 !important;
+        }
+
+        .theme-dark .border-gray-200 {
+            border-color: #1f2937 !important;
+        }
+
+        .theme-dark .notification>div {
+            background-color: #059669 !important;
+        }
+
+        .theme-dark #storageUsageBar {
+            background: linear-gradient(to right, #0ea5e9, #22d3ee) !important;
+        }
+
+        .theme-eye .bg-white {
+            background-color: #fbfff5 !important;
+        }
+
+        .theme-eye .bg-gray-100,
+        .theme-eye .bg-gray-50 {
+            background-color: #e8f5e9 !important;
+        }
+
+        .theme-eye .border-gray-200 {
+            border-color: #d1fae5 !important;
+        }
+
+        .theme-eye #storageUsageBar {
+            background: linear-gradient(to right, #10b981, #22c55e) !important;
+        }
+
+        /* 暗色主题下按钮与输入控件优化（确保可读性） */
+        .theme-dark .bg-gray-200 {
+            background-color: #1f2937 !important;
+        }
+
+        .theme-dark .bg-gray-300 {
+            background-color: #374151 !important;
+        }
+
+        .theme-dark .filter-btn,
+        .theme-dark .date-filter-btn,
+        .theme-dark .view-btn {
+            background-color: #1f2937 !important;
+            color: #e5e7eb !important;
+        }
+
+        .theme-dark .filter-btn:hover,
+        .theme-dark .date-filter-btn:hover,
+        .theme-dark .view-btn:hover {
+            background-color: #374151 !important;
+        }
+
+        .theme-dark input,
+        .theme-dark textarea,
+        .theme-dark select {
+            background-color: #0b1220 !important;
+            color: #e5e7eb !important;
+            border-color: #374151 !important;
+        }
+
+        .theme-dark input:focus,
+        .theme-dark textarea:focus,
+        .theme-dark select:focus {
+            border-color: #60a5fa !important;
+        }
+
+        .theme-dark ::placeholder {
+            color: #94a3b8 !important;
+        }
+
+        /* 护眼主题控件调整 */
+        .theme-eye input,
+        .theme-eye textarea,
+        .theme-eye select {
+            background-color: #fbfff5 !important;
+            color: #1f3b2a !important;
+            border-color: #cde8d6 !important;
+        }
+
+        .theme-eye ::placeholder {
+            color: #3f624b !important;
+        }
+
+        /* 统计卡在暗色主题的可读性优化 */
+        .theme-dark .stats-card {
+            border: 1px solid #1f2937;
+        }
+
+        .theme-dark .stats-blue {
+            background: linear-gradient(to bottom right, #0f172a, #1f2937) !important;
+        }
+
+        .theme-dark .stats-yellow {
+            background: linear-gradient(to bottom right, #0f172a, #1f2937) !important;
+        }
+
+        .theme-dark .stats-green {
+            background: linear-gradient(to bottom right, #0f172a, #1f2937) !important;
+        }
+
+        .theme-dark .stats-blue .stat-number {
+            color: #93c5fd !important;
+        }
+
+        .theme-dark .stats-yellow .stat-number {
+            color: #fde68a !important;
+        }
+
+        .theme-dark .stats-green .stat-number {
+            color: #86efac !important;
+        }
+
+        .theme-dark .stats-card .stat-label {
+            color: #cbd5e1 !important;
+        }
+
+        /* 字体与主题变量 */
+        :root {
+            --font-base: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            --text-primary: #1f2937;
+            --text-secondary: #4b5563;
+        }
+
+        body {
+            font-family: var(--font-base);
+            color: var(--text-primary);
+        }
+
+        p,
+        .text-muted {
+            color: var(--text-secondary);
+        }
+
+        .task-card h3 {
+            color: var(--text-primary);
+            letter-spacing: 0.2px;
+        }
+
+        .task-card p {
+            color: var(--text-secondary);
+        }
+
+        body.theme-light {
+            --text-primary: #1f2937;
+            --text-secondary: #4b5563;
+        }
+
+        body.theme-dark {
+            --text-primary: #e5e7eb;
+            --text-secondary: #94a3b8;
+        }
+
+        body.theme-eye {
+            --text-primary: #1f3b2a;
+            --text-secondary: #3f624b;
+        }
+
+        /* 标题渐变随主题调整 */
+        .title-gradient {
+            background-image: linear-gradient(to right, #2563eb, #06b6d4) !important;
+        }
+
+        .theme-dark .title-gradient {
+            background-image: linear-gradient(to right, #60a5fa, #22d3ee) !important;
+        }
+
+        .theme-eye .title-gradient {
+            background-image: linear-gradient(to right, #22c55e, #10b981) !important;
         }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen font-sans text-text-primary">
-    <div class="container mx-auto px-4 py-8 max-w-2xl">
-        <!-- 应用标题 -->
-        <header class="text-center mb-8 animate-fade-in">
-            <h1 class="text-4xl font-bold text-primary mb-2">待办事项列表</h1>
-            <p class="text-text-secondary">管理您的任务，提高工作效率</p>
-        </header>
 
-        <!-- 添加任务区域 -->
-        <section class="bg-white rounded-xl shadow-card p-6 mb-8 animate-slide-in">
-            <h2 class="text-xl font-semibold mb-4 flex items-center">
-                <i class="fa fa-plus-circle text-primary mr-2"></i>
-                添加新任务
-            </h2>
-            <form id="taskForm" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="md:col-span-2">
-                        <label for="taskInput" class="block text-sm font-medium text-text-secondary mb-1">任务内容</label>
-                        <input 
-                            type="text" 
-                            id="taskInput" 
-                            class="input-primary w-full" 
-                            placeholder="请输入任务内容..." 
-                            required
-                        >
-                    </div>
-                    <div>
-                        <label for="dueDate" class="block text-sm font-medium text-text-secondary mb-1">截止日期</label>
-                        <input 
-                            type="date" 
-                            id="dueDate" 
-                            class="input-primary w-full"
-                        >
+<body class="bg-gradient-to-b from-gray-50 to-gray-100 min-h-screen">
+    <!-- 页面头部 -->
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <div class="grid grid-cols-12 gap-6">
+            <!-- 标题区域 -->
+            <div class="col-span-12 text-center mb-4 fade-in relative">
+                <h1 class="text-4xl font-extrabold bg-clip-text text-transparent title-gradient drop-shadow-sm mb-1">
+                    待办事项列表</h1>
+                <p class="text-gray-600">管理您的任务，提高工作效率</p>
+                <div class="absolute right-0 top-0">
+                    <div class="bg-white rounded-lg shadow px-3 py-2 inline-flex items-center gap-2">
+                        <span class="text-sm text-gray-600">皮肤</span>
+                        <select id="themeSelect" class="text-sm px-2 py-1 border border-gray-300 rounded">
+                            <option value="light">明</option>
+                            <option value="dark">暗</option>
+                            <option value="eye">护眼</option>
+                        </select>
                     </div>
                 </div>
-                <div class="flex justify-end">
-                    <button type="submit" class="btn-primary flex items-center">
-                        <i class="fa fa-plus mr-2"></i>
-                        添加任务
-                    </button>
-                </div>
-            </form>
-        </section>
-
-        <!-- 任务筛选和统计区域 -->
-        <section class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div class="flex items-center space-x-2">
-                <span class="text-text-secondary">筛选：</span>
-                <div class="flex rounded-lg overflow-hidden border border-neutral-dark">
-                    <button data-filter="all" class="filter-btn active px-4 py-2 bg-primary text-white">全部</button>
-                    <button data-filter="pending" class="filter-btn px-4 py-2 bg-white text-text-primary hover:bg-neutral-dark">进行中</button>
-                    <button data-filter="completed" class="filter-btn px-4 py-2 bg-white text-text-primary hover:bg-neutral-dark">已完成</button>
-                </div>
             </div>
-            <div class="bg-white rounded-lg shadow-sm px-4 py-2 flex items-center">
-                <span class="text-text-secondary mr-2">任务统计：</span>
-                <span id="taskStats" class="font-medium">总计: <span id="totalTasks">0</span> | 进行中: <span id="pendingTasks">0</span> | 已完成: <span id="completedTasks">0</span></span>
-            </div>
-        </section>
 
-        <!-- 任务列表区域 -->
-        <section id="taskListSection">
-            <div id="taskList" class="space-y-4">
-                <!-- 任务卡片将通过 JavaScript 动态生成 -->
-            </div>
-            
-            <!-- 空状态提示 -->
-            <div id="emptyState" class="hidden bg-white rounded-xl shadow-card p-8 text-center animate-fade-in">
-                <div class="text-6xl text-neutral-dark mb-4">
-                    <i class="fa fa-clipboard"></i>
-                </div>
-                <h3 class="text-xl font-semibold mb-2">暂无任务</h3>
-                <p class="text-text-secondary mb-4">添加您的第一个任务，开始管理您的待办事项</p>
-                <button id="addFirstTaskBtn" class="btn-primary">
-                    <i class="fa fa-plus mr-2"></i>
-                    添加第一个任务
-                </button>
-            </div>
-        </section>
-    </div>
+            <!-- 主内容：添加、筛选、列表/日历 -->
+            <div class="col-span-12 lg:col-span-8">
 
-    <!-- 页脚 -->
-    <footer class="mt-12 py-6 text-center text-text-secondary text-sm">
-        <p>© 2025 待办事项列表 | <a href="deploy.html" class="text-primary hover:underline">部署指南</a></p>
-    </footer>
-
-    <!-- JavaScript -->
-    <script>
-        // DOM 元素
-        const taskForm = document.getElementById('taskForm');
-        const taskInput = document.getElementById('taskInput');
-        const dueDate = document.getElementById('dueDate');
-        const taskList = document.getElementById('taskList');
-        const emptyState = document.getElementById('emptyState');
-        const addFirstTaskBtn = document.getElementById('addFirstTaskBtn');
-        const filterButtons = document.querySelectorAll('.filter-btn');
-        const totalTasksEl = document.getElementById('totalTasks');
-        const pendingTasksEl = document.getElementById('pendingTasks');
-        const completedTasksEl = document.getElementById('completedTasks');
-
-        // 当前筛选状态
-        let currentFilter = 'all';
-
-        // 任务数据
-        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
-
-        // 初始化应用
-        function initApp() {
-            renderTasks();
-            updateTaskStats();
-            setupEventListeners();
-        }
-
-        // 设置事件监听器
-        function setupEventListeners() {
-            // 表单提交事件
-            taskForm.addEventListener('submit', handleTaskSubmit);
-            
-            // 添加第一个任务按钮点击事件
-            addFirstTaskBtn.addEventListener('click', () => {
-                taskInput.focus();
-            });
-            
-            // 筛选按钮点击事件
-            filterButtons.forEach(button => {
-                button.addEventListener('click', () => {
-                    // 更新按钮样式
-                    filterButtons.forEach(btn => {
-                        btn.classList.remove('active', 'bg-primary', 'text-white');
-                        btn.classList.add('bg-white', 'text-text-primary', 'hover:bg-neutral-dark');
-                    });
-                    button.classList.add('active', 'bg-primary', 'text-white');
-                    button.classList.remove('bg-white', 'text-text-primary', 'hover:bg-neutral-dark');
-                    
-                    // 更新筛选状态并重新渲染任务
-                    currentFilter = button.dataset.filter;
-                    renderTasks();
-                });
-            });
-        }
-
-        // 处理任务提交
-        function handleTaskSubmit(e) {
-            e.preventDefault();
-            
-            const taskText = taskInput.value.trim();
-            const taskDueDate = dueDate.value;
-            
-            if (taskText) {
-                // 创建新任务
-                const newTask = {
-                    id: Date.now(),
-                    text: taskText,
-                    completed: false,
-                    dueDate: taskDueDate || null,
-                    createdAt: new Date().toISOString()
-                };
-                
-                // 添加任务到数组
-                tasks.unshift(newTask);
-                
-                // 保存到 localStorage
-                saveTasks();
-                
-                // 重新渲染任务列表
-                renderTasks();
-                
-                // 更新任务统计
-                updateTaskStats();
-                
-                // 重置表单
-                taskForm.reset();
-                
-                // 显示成功提示
-                showNotification('任务添加成功！', 'success');
-            }
-        }
-
-        // 渲染任务列表
-        function renderTasks() {
-            // 根据当前筛选状态过滤任务
-            let filteredTasks = tasks;
-            if (currentFilter === 'pending') {
-                filteredTasks = tasks.filter(task => !task.completed);
-            } else if (currentFilter === 'completed') {
-                filteredTasks = tasks.filter(task => task.completed);
-            }
-            
-            // 清空任务列表
-            taskList.innerHTML = '';
-            
-            // 检查是否有任务
-            if (filteredTasks.length === 0) {
-                taskList.classList.add('hidden');
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            
-            // 显示任务列表，隐藏空状态
-            taskList.classList.remove('hidden');
-            emptyState.classList.add('hidden');
-            
-            // 渲染每个任务
-            filteredTasks.forEach(task => {
-                const taskCard = createTaskCard(task);
-                taskList.appendChild(taskCard);
-            });
-        }
-
-        // 创建任务卡片
-        function createTaskCard(task) {
-            const taskCard = document.createElement('div');
-            taskCard.className = 'bg-white rounded-xl shadow-card p-4 task-card-hover animate-fade-in';
-            taskCard.dataset.id = task.id;
-            
-            // 计算截止日期状态
-            const dueDateStatus = getDueDateStatus(task.dueDate);
-            
-            taskCard.innerHTML = `
-                <div class="flex items-start gap-4">
-                    <div class="flex-shrink-0">
-                        <button class="task-toggle w-6 h-6 rounded-full border-2 ${task.completed ? 'border-green-500 bg-green-500' : 'border-primary'} flex items-center justify-center transition-colors duration-200" aria-label="${task.completed ? '标记为未完成' : '标记为已完成'}">
-                            ${task.completed ? '<i class="fa fa-check text-white text-xs"></i>' : ''}
+                <!-- 任务筛选器 -->
+                <div class="bg-white rounded-xl shadow-lg p-5 mb-5 slide-in ring-1 ring-gray-100">
+                    <div class="flex flex-wrap gap-2">
+                        <button class="filter-btn px-4 py-2 rounded-lg transition-all bg-blue-600 text-white"
+                            data-filter="all">
+                            <i class="fa fa-list mr-2"></i>全部
+                        </button>
+                        <button
+                            class="filter-btn px-4 py-2 rounded-lg transition-all bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            data-filter="active">
+                            <i class="fa fa-clock-o mr-2"></i>进行中
+                        </button>
+                        <button
+                            class="filter-btn px-4 py-2 rounded-lg transition-all bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            data-filter="completed">
+                            <i class="fa fa-check-circle mr-2"></i>已完成
                         </button>
                     </div>
-                    <div class="flex-grow">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <h3 class="text-lg font-medium ${task.completed ? 'line-through text-text-secondary' : 'text-text-primary'}">${escapeHtml(task.text)}</h3>
-                            ${task.dueDate ? `
-                                <span class="badge ${dueDateStatus.badgeClass}">
-                                    <i class="fa fa-calendar-o mr-1"></i>
-                                    ${formatDate(task.dueDate)}
-                                </span>
-                            ` : ''}
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <button class="date-filter-btn px-3 py-1.5 rounded-lg transition-all bg-blue-600 text-white"
+                            data-date-filter="all">
+                            <i class="fa fa-calendar mr-1"></i>全部日期
+                        </button>
+                        <button
+                            class="date-filter-btn px-3 py-1.5 rounded-lg transition-all bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            data-date-filter="overdue">
+                            过期
+                        </button>
+                        <button
+                            class="date-filter-btn px-3 py-1.5 rounded-lg transition-all bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            data-date-filter="today">
+                            今天
+                        </button>
+                        <button
+                            class="date-filter-btn px-3 py-1.5 rounded-lg transition-all bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            data-date-filter="soon">
+                            3天内
+                        </button>
+                        <button
+                            class="date-filter-btn px-3 py-1.5 rounded-lg transition-all bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            data-date-filter="future">
+                            未来
+                        </button>
+                        <button
+                            class="date-filter-btn px-3 py-1.5 rounded-lg transition-all bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            data-date-filter="none">
+                            无截止
+                        </button>
+                    </div>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <button class="view-btn px-3 py-1.5 rounded-lg transition-all bg-blue-600 text-white"
+                            data-view="list">
+                            <i class="fa fa-list-ul mr-1"></i>列表视图
+                        </button>
+                        <button
+                            class="view-btn px-3 py-1.5 rounded-lg transition-all bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            data-view="calendar">
+                            <i class="fa fa-calendar mr-1"></i>日历视图
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 列表视图 -->
+                <div class="space-y-4" id="taskList"></div>
+
+                <!-- 空状态提示 -->
+                <div id="emptyState" class="text-center py-12 fade-in">
+                    <div class="text-6xl text-gray-300 mb-4">
+                        <i class="fa fa-clipboard"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-600 mb-2">还没有任务</h3>
+                    <p class="text-gray-500">点击右下角“+”按钮添加您的第一个任务</p>
+                </div>
+
+                <!-- 日历视图 -->
+                <div id="calendarView" class="bg-white rounded-lg shadow-md p-6 mb-6 slide-in" style="display:none">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <button id="prevMonthBtn"
+                                class="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300"><i
+                                    class="fa fa-chevron-left"></i></button>
+                            <button id="todayMonthBtn"
+                                class="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">今天</button>
+                            <button id="nextMonthBtn"
+                                class="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300"><i
+                                    class="fa fa-chevron-right"></i></button>
                         </div>
-                        <div class="mt-2 flex justify-between items-center">
-                            <span class="text-xs text-text-secondary">
-                                创建于 ${formatDateTime(task.createdAt)}
-                            </span>
-                            <button class="task-delete text-text-secondary hover:text-red-500 transition-colors duration-200" aria-label="删除任务">
-                                <i class="fa fa-trash-o"></i>
-                            </button>
+                        <div id="calendarMonthLabel" class="text-lg font-semibold text-gray-900">-</div>
+                    </div>
+                    <div class="grid grid-cols-7 gap-2 text-center text-xs text-gray-500 mb-2">
+                        <div>日</div>
+                        <div>一</div>
+                        <div>二</div>
+                        <div>三</div>
+                        <div>四</div>
+                        <div>五</div>
+                        <div>六</div>
+                    </div>
+                    <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
+                </div>
+            </div>
+
+            <!-- 侧栏：统计与存储 -->
+            <div class="col-span-12 lg:col-span-4">
+                <!-- 统计信息卡片 -->
+                <div class="bg-white rounded-xl shadow-lg p-6 mb-6 slide-in">
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 stats-card stats-blue">
+                            <div class="text-2xl font-bold text-blue-600 stat-number" id="totalTasks">0</div>
+                            <div class="text-sm text-gray-600 stat-label">总任务数</div>
+                        </div>
+                        <div
+                            class="bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-xl p-4 stats-card stats-yellow">
+                            <div class="text-2xl font-bold text-yellow-600 stat-number" id="activeTasks">0</div>
+                            <div class="text-sm text-gray-600 stat-label">进行中</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 stats-card stats-green">
+                            <div class="text-2xl font-bold text-green-600 stat-number" id="completedTasks">0</div>
+                            <div class="text-sm text-gray-600 stat-label">已完成</div>
                         </div>
                     </div>
                 </div>
-            `;
-            
-            // 添加事件监听器
-            const toggleButton = taskCard.querySelector('.task-toggle');
-            const deleteButton = taskCard.querySelector('.task-delete');
-            
-            toggleButton.addEventListener('click', () => toggleTaskStatus(task.id));
-            deleteButton.addEventListener('click', () => deleteTask(task.id));
-            
-            return taskCard;
-        }
 
-        // 切换任务状态
-        function toggleTaskStatus(taskId) {
-            const taskIndex = tasks.findIndex(task => task.id === taskId);
-            
-            if (taskIndex !== -1) {
-                tasks[taskIndex].completed = !tasks[taskIndex].completed;
-                saveTasks();
-                renderTasks();
-                updateTaskStats();
-                
-                const status = tasks[taskIndex].completed ? '已完成' : '进行中';
-                showNotification(`任务已标记为${status}！`, 'success');
-            }
-        }
+                <!-- 存储使用情况（仅 IndexedDB） -->
+                <div class="bg-white rounded-xl shadow-lg p-6 mb-6 slide-in">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-sm text-gray-600">存储方式</div>
+                            <div class="flex items-center space-x-3 mt-1">
+                                <span id="storageBackendLabel"
+                                    class="text-sm text-gray-900 font-medium">IndexedDB</span>
+                            </div>
+                            <div class="text-sm text-gray-600 mt-3">使用情况</div>
+                            <div id="storageUsageText" class="text-lg font-semibold text-gray-800">0 KB / ~50 MB</div>
+                        </div>
+                        <div class="w-1/2 ml-6">
+                            <div class="w-full h-2 bg-gray-200 rounded-full">
+                                <div id="storageUsageBar"
+                                    class="h-2 bg-gradient-to-r from-blue-600 to-cyan-500 rounded-full"
+                                    style="width: 0%"></div>
+                            </div>
+                            <div id="storageUsagePercent" class="text-xs text-gray-500 mt-1">0%</div>
+                        </div>
+                    </div>
+                    <div id="storageCapacityHint" class="text-xs text-gray-400 mt-2">容量为估算值（IndexedDB 通常较大，如 ~50 MB）
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        // 删除任务
-        function deleteTask(taskId) {
-            const taskIndex = tasks.findIndex(task => task.id === taskId);
-            
-            if (taskIndex !== -1) {
-                const taskText = tasks[taskIndex].text;
-                tasks.splice(taskIndex, 1);
-                saveTasks();
-                renderTasks();
-                updateTaskStats();
-                
-                showNotification(`任务"${truncateText(taskText, 20)}"已删除！`, 'success');
-            }
-        }
+    <!-- 通知提示 -->
+    <div id="notification" class="notification hidden">
+        <div class="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg">
+            <div class="flex items-center">
+                <i class="fa fa-check-circle mr-2"></i>
+                <span id="notificationText">操作成功</span>
+            </div>
+        </div>
+    </div>
 
-        // 保存任务到 localStorage
-        function saveTasks() {
-            localStorage.setItem('tasks', JSON.stringify(tasks));
-        }
-
-        // 更新任务统计
-        function updateTaskStats() {
-            const total = tasks.length;
-            const completed = tasks.filter(task => task.completed).length;
-            const pending = total - completed;
-            
-            totalTasksEl.textContent = total;
-            pendingTasksEl.textContent = pending;
-            completedTasksEl.textContent = completed;
-        }
-
-        // 获取截止日期状态
-        function getDueDateStatus(dueDate) {
-            if (!dueDate) return { status: 'none', badgeClass: '' };
-            
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            
-            const due = new Date(dueDate);
-            due.setHours(0, 0, 0, 0);
-            
-            const diffTime = due - today;
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            
-            if (diffDays < 0) {
-                return { status: 'overdue', badgeClass: 'badge-warning' };
-            } else if (diffDays === 0) {
-                return { status: 'today', badgeClass: 'badge-primary' };
-            } else if (diffDays <= 3) {
-                return { status: 'soon', badgeClass: 'badge-primary' };
-            } else {
-                return { status: 'upcoming', badgeClass: 'badge-success' };
-            }
-        }
-
-        // 格式化日期 (YYYY-MM-DD -> YYYY年MM月DD日)
-        function formatDate(dateString) {
-            if (!dateString) return '';
-            
-            const date = new Date(dateString);
-            return `${date.getFullYear()}年${String(date.getMonth() + 1).padStart(2, '0')}月${String(date.getDate()).padStart(2, '0')}日`;
-        }
-
-        // 格式化日期时间
-        function formatDateTime(dateString) {
-            if (!dateString) return '';
-            
-            const date = new Date(dateString);
-            return `${formatDate(dateString)} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-        }
-
-        // 转义 HTML 字符
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        // 截断文本
-        function truncateText(text, maxLength) {
-            if (text.length <= maxLength) return text;
-            return text.substring(0, maxLength) + '...';
-        }
-
-        // 显示通知
-        function showNotification(message, type = 'info') {
-            // 创建通知元素
-            const notification = document.createElement('div');
-            notification.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 transform transition-all duration-300 translate-y-0 opacity-0 ${type === 'success' ? 'bg-green-500' : 'bg-blue-500'} text-white`;
-            notification.textContent = message;
-            
-            // 添加到文档
-            document.body.appendChild(notification);
-            
-            // 显示通知
-            setTimeout(() => {
-                notification.classList.remove('translate-y-0', 'opacity-0');
-                notification.classList.add('translate-y-[-20px]', 'opacity-100');
-            }, 10);
-            
-            // 自动隐藏通知
-            setTimeout(() => {
-                notification.classList.remove('translate-y-[-20px]', 'opacity-100');
-                notification.classList.add('translate-y-0', 'opacity-0');
-                
-                // 移除元素
-                setTimeout(() => {
-                    document.body.removeChild(notification);
-                }, 300);
-            }, 3000);
-        }
-
-        // 设置默认截止日期为今天
-        function setDefaultDueDate() {
-            const today = new Date();
-            const year = today.getFullYear();
-            const month = String(today.getMonth() + 1).padStart(2, '0');
-            const day = String(today.getDate()).padStart(2, '0');
-            dueDate.value = `${year}-${month}-${day}`;
-        }
-
-        // 初始化应用
-        document.addEventListener('DOMContentLoaded', () => {
-            setDefaultDueDate();
-            initApp();
-        });
-    </script>
+    <div id="taskModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-lg p-6 w-11/12 max-w-lg">
+            <div id="taskModalContent"></div>
+            <div class="mt-4 text-right">
+                <button id="taskModalClose"
+                    class="px-3 py-1.5 rounded bg-gray-200 text-gray-700 hover:bg-gray-300">关闭</button>
+            </div>
+        </div>
+    </div>
+    <button id="openAddTaskFab" aria-label="添加任务" title="添加任务 (N)"
+        class="fab-animate fixed bottom-6 right-6 w-14 h-14 rounded-full bg-gradient-to-br from-blue-600 to-cyan-600 text-white shadow-xl flex items-center justify-center text-2xl hover:from-blue-700 hover:to-cyan-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 z-40">
+        <i class="fa fa-plus"></i>
+    </button>
+    <script src="app.js"></script>
 </body>
+
 </html>

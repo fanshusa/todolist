@@ -4,411 +4,625 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>部署指南 - 待办事项列表应用</title>
-    <!-- Tailwind CSS v3 -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome -->
-    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
-    <!-- 统一的 Tailwind 配置 -->
+    <meta name="description" content="待办事项列表应用的详细部署指南，包含多种部署方式">
+    
+    <!-- Tailwind CSS 多源回退加载 -->
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#3b82f6',
-                        secondary: '#60a5fa',
-                        accent: '#2563eb',
-                        neutral: '#f3f4f6',
-                        'neutral-dark': '#e5e7eb',
-                        'text-primary': '#1f2937',
-                        'text-secondary': '#6b7280'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif']
-                    },
-                    boxShadow: {
-                        'card': '0 2px 4px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1)'
-                    },
-                    animation: {
-                        'fade-in': 'fadeIn 0.3s ease-in-out',
-                        'slide-in': 'slideIn 0.3s ease-in-out'
-                    },
-                    keyframes: {
-                        fadeIn: {
-                            '0%': { opacity: '0' },
-                            '100%': { opacity: '1' }
-                        },
-                        slideIn: {
-                            '0%': { transform: 'translateY(-10px)', opacity: '0' },
-                            '100%': { transform: 'translateY(0)', opacity: '1' }
-                        }
-                    }
-                }
+        (function() {
+            var sources = [
+                'https://cdn.tailwindcss.com',
+                'https://unpkg.com/tailwindcss@^3/dist/tailwind.min.js',
+                'https://cdn.jsdelivr.net/npm/tailwindcss@3.4.1/dist/tailwind.min.js'
+            ];
+            var i = 0;
+            function load(src) {
+                var s = document.createElement('script');
+                s.src = src;
+                s.onload = function(){ /* loaded */ };
+                s.onerror = function(){ i++; if (i < sources.length) load(sources[i]); };
+                document.head.appendChild(s);
             }
-        }
+            load(sources[i]);
+        })();
     </script>
-    <style type="text/tailwindcss">
-        @layer utilities {
-            .content-auto {
-                content-visibility: auto;
-            }
-            .glass-effect {
-                background: rgba(255, 255, 255, 0.8);
-                backdrop-filter: blur(10px);
-                -webkit-backdrop-filter: blur(10px);
-            }
-            .task-card-hover {
-                @apply transition-all duration-200 hover:shadow-md hover:-translate-y-1;
-            }
-            .btn-primary {
-                @apply bg-primary text-white px-4 py-2 rounded-lg hover:bg-accent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50;
-            }
-            .btn-outline {
-                @apply border border-primary text-primary px-4 py-2 rounded-lg hover:bg-primary hover:text-white transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50;
-            }
-            .btn-sm {
-                @apply px-3 py-1 text-sm;
-            }
-            .input-primary {
-                @apply border border-neutral-dark rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200;
-            }
-            .badge {
-                @apply inline-block px-2 py-1 text-xs font-semibold rounded-full;
-            }
-            .badge-primary {
-                @apply bg-primary bg-opacity-10 text-primary;
-            }
-            .badge-success {
-                @apply bg-green-100 text-green-800;
-            }
-            .badge-warning {
-                @apply bg-yellow-100 text-yellow-800;
-            }
-            .code-block {
-                @apply bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto font-mono text-sm my-4;
-            }
-            .step-number {
-                @apply bg-primary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold mr-3 flex-shrink-0;
-            }
+    
+    <!-- Font Awesome (使用 jsDelivr 替代 cdnjs) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    
+    <style>
+        .step-card {
+            transition: all 0.3s ease;
+        }
+        
+        .step-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .code-block {
+            background-color: #1f2937;
+            color: #f9fafb;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background-color: #374151;
+            color: #d1d5db;
+            border: none;
+            border-radius: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .copy-btn:hover {
+            background-color: #4b5563;
+            color: #f9fafb;
+        }
+        
+        .copy-btn.copied {
+            background-color: #10b981;
+            color: white;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .platform-card {
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .platform-card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
         }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen font-sans text-text-primary">
-    <div class="container mx-auto px-4 py-8 max-w-4xl">
-        <!-- 应用标题 -->
-        <header class="text-center mb-8 animate-fade-in">
-            <h1 class="text-4xl font-bold text-primary mb-2">待办事项列表应用</h1>
-            <p class="text-text-secondary">部署指南</p>
-        </header>
-
-        <!-- 部署说明 -->
-        <section class="bg-white rounded-xl shadow-card p-6 mb-8 animate-slide-in">
-            <h2 class="text-2xl font-semibold mb-4 flex items-center">
-                <i class="fa fa-info-circle text-primary mr-2"></i>
-                部署说明
-            </h2>
-            <p class="text-text-secondary mb-4">
-                本应用使用 <code class="bg-gray-100 px-1 py-0.5 rounded">localStorage</code> 存储数据，所有用户数据都保存在用户自己的浏览器中，服务器仅负责提供静态文件。这种架构使得部署非常简单，您可以选择以下任何一种方式进行部署。
-            </p>
-            <div class="bg-blue-50 border-l-4 border-primary p-4 rounded">
-                <div class="flex">
-                    <div class="flex-shrink-0">
-                        <i class="fa fa-info-circle text-primary"></i>
-                    </div>
-                    <div class="ml-3">
-                        <p class="text-sm text-text-primary">
-                            无论您选择哪种部署方案，数据始终存储在用户本地浏览器中，不会上传到服务器。
-                        </p>
-                    </div>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <i class="fa fa-rocket text-blue-600 text-2xl"></i>
+                    <h1 class="text-2xl font-bold text-gray-900">部署指南</h1>
                 </div>
-            </div>
-        </section>
-
-        <!-- 部署选项卡 -->
-        <div class="mb-6">
-            <div class="border-b border-gray-200">
-                <nav class="-mb-px flex space-x-8" aria-label="Tabs">
-                    <button id="tab-github" class="deployment-tab border-primary text-primary whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
-                        <i class="fa fa-github mr-1"></i> GitHub Pages
-                    </button>
-                    <button id="tab-netlify" class="deployment-tab text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm">
-                        <i class="fa fa-cloud mr-1"></i> Netlify
-                    </button>
-                    <button id="tab-server" class="deployment-tab text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm">
-                        <i class="fa fa-server mr-1"></i> 自己的服务器
-                    </button>
-                </nav>
+                <a href="index.html" class="text-blue-600 hover:text-blue-800 transition-colors">
+                    <i class="fa fa-arrow-left mr-2"></i>返回应用
+                </a>
             </div>
         </div>
-
-        <!-- 部署内容 -->
-        <div class="deployment-content">
-            <!-- GitHub Pages 部署 -->
-            <div id="content-github" class="deployment-section animate-fade-in">
-                <div class="bg-white rounded-xl shadow-card p-6 mb-8">
-                    <h3 class="text-xl font-semibold mb-4">使用 GitHub Pages 部署（推荐）</h3>
-                    <p class="text-text-secondary mb-4">
-                        GitHub Pages 是一个免费的静态网站托管服务，非常适合部署此类应用。
-                    </p>
-                    
-                    <div class="space-y-6">
-                        <!-- 步骤 1 -->
-                        <div class="flex">
-                            <div class="step-number">1</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">创建 GitHub 仓库</h4>
-                                <ul class="list-disc pl-5 space-y-2 text-text-secondary">
-                                    <li>登录您的 GitHub 账户</li>
-                                    <li>创建一个新的仓库（可以命名为 <code class="bg-gray-100 px-1 py-0.5 rounded">todo-list-app</code> 或其他名称）</li>
-                                    <li>不要初始化 README 文件（我们将直接上传现有文件）</li>
-                                </ul>
-                            </div>
-                        </div>
-                        
-                        <!-- 步骤 2 -->
-                        <div class="flex">
-                            <div class="step-number">2</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">上传项目文件</h4>
-                                <p class="text-text-secondary mb-2">打开终端或命令提示符，执行以下命令：</p>
-                                <div class="code-block">
-                                    <pre>cd /home/user/vibecoding/workspace/todo-list
-git init
-git add .
-git commit -m "初始提交"
-git remote add origin https://github.com/您的用户名/您的仓库名.git
-git push -u origin master</pre>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- 步骤 3 -->
-                        <div class="flex">
-                            <div class="step-number">3</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">启用 GitHub Pages</h4>
-                                <ul class="list-disc pl-5 space-y-2 text-text-secondary">
-                                    <li>在 GitHub 仓库页面，点击 "Settings"（设置）选项卡</li>
-                                    <li>向下滚动到 "GitHub Pages" 部分</li>
-                                    <li>在 "Source"（源）下拉菜单中，选择 "master branch"（master 分支）</li>
-                                    <li>点击 "Save"（保存）按钮</li>
-                                    <li>几分钟后，您的应用将可以通过提供的 URL 访问</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Netlify 部署 -->
-            <div id="content-netlify" class="deployment-section hidden animate-fade-in">
-                <div class="bg-white rounded-xl shadow-card p-6 mb-8">
-                    <h3 class="text-xl font-semibold mb-4">使用 Netlify 部署</h3>
-                    <p class="text-text-secondary mb-4">
-                        Netlify 是另一个流行的静态网站托管服务，提供简单的拖放部署功能。
-                    </p>
-                    
-                    <div class="space-y-6">
-                        <!-- 步骤 1 -->
-                        <div class="flex">
-                            <div class="step-number">1</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">创建 Netlify 账户</h4>
-                                <ul class="list-disc pl-5 space-y-2 text-text-secondary">
-                                    <li>访问 <a href="https://www.netlify.com/" class="text-primary hover:underline">Netlify 官网</a> 并注册一个免费账户</li>
-                                </ul>
-                            </div>
-                        </div>
-                        
-                        <!-- 步骤 2 -->
-                        <div class="flex">
-                            <div class="step-number">2</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">部署应用</h4>
-                                <ul class="list-disc pl-5 space-y-2 text-text-secondary">
-                                    <li>登录后，点击 "New site from Git"（从 Git 新建站点）或直接拖放项目文件夹</li>
-                                    <li>如果选择 Git 方式，连接您的 GitHub 账户并选择您的仓库</li>
-                                    <li>配置构建设置（对于纯静态网站，通常不需要特殊配置）</li>
-                                    <li>点击 "Deploy site"（部署站点）按钮</li>
-                                    <li>部署完成后，您将获得一个随机生成的 URL，可以稍后自定义</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- 自己的服务器部署 -->
-            <div id="content-server" class="deployment-section hidden animate-fade-in">
-                <div class="bg-white rounded-xl shadow-card p-6 mb-8">
-                    <h3 class="text-xl font-semibold mb-4">使用自己的服务器部署</h3>
-                    <p class="text-text-secondary mb-4">
-                        如果您拥有自己的 Web 服务器，可以按照以下步骤部署：
-                    </p>
-                    
-                    <div class="space-y-6">
-                        <!-- 步骤 1 -->
-                        <div class="flex">
-                            <div class="step-number">1</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">准备服务器</h4>
-                                <ul class="list-disc pl-5 space-y-2 text-text-secondary">
-                                    <li>确保您的服务器已安装 Web 服务器软件（如 Nginx、Apache 等）</li>
-                                    <li>确保服务器已配置好基本的 HTTP 服务</li>
-                                </ul>
-                            </div>
-                        </div>
-                        
-                        <!-- 步骤 2 -->
-                        <div class="flex">
-                            <div class="step-number">2</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">上传文件</h4>
-                                <p class="text-text-secondary mb-2">使用 FTP 客户端（如 FileZilla）或 SCP 命令将项目文件上传到服务器：</p>
-                                <div class="code-block">
-                                    <pre>scp -r /home/user/vibecoding/workspace/todo-list/* username@your-server.com:/var/www/html/todo-list/</pre>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- 步骤 3 -->
-                        <div class="flex">
-                            <div class="step-number">3</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">配置 Web 服务器</h4>
-                                <p class="text-text-secondary mb-2">对于 Nginx，您可以创建一个简单的服务器块：</p>
-                                <div class="code-block">
-                                    <pre>server {
-    listen 80;
-    server_name todo.yourdomain.com;
-    root /var/www/html/todo-list;
-    index index.html;
+    </nav>
     
-    location / {
-        try_files $uri $uri/ =404;
-    }
-}</pre>
+    <!-- 主要内容 -->
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 页面标题 -->
+        <div class="text-center mb-12 fade-in">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">待办事项列表应用部署指南</h1>
+            <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                详细的部署步骤和最佳实践，帮助您快速将应用部署到各种平台
+            </p>
+        </div>
+        
+        <!-- 部署平台选择 -->
+        <div class="mb-12 fade-in">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">选择部署平台</h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- GitHub Pages -->
+                <div class="platform-card bg-white rounded-lg shadow-md p-6 cursor-pointer" onclick="scrollToSection('github-pages')">
+                    <div class="text-center">
+                        <i class="fa fa-github text-4xl text-gray-800 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">GitHub Pages</h3>
+                        <p class="text-gray-600">免费、简单、适合开源项目</p>
+                        <div class="mt-4">
+                            <span class="inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">推荐</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Vercel -->
+                <div class="platform-card bg-white rounded-lg shadow-md p-6 cursor-pointer" onclick="scrollToSection('vercel')">
+                    <div class="text-center">
+                        <i class="fa fa-bolt text-4xl text-purple-600 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">Vercel</h3>
+                        <p class="text-gray-600">现代化、全球CDN、自动部署</p>
+                        <div class="mt-4">
+                            <span class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">快速</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Netlify -->
+                <div class="platform-card bg-white rounded-lg shadow-md p-6 cursor-pointer" onclick="scrollToSection('netlify')">
+                    <div class="text-center">
+                        <i class="fa fa-cloud text-4xl text-teal-600 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">Netlify</h3>
+                        <p class="text-gray-600">拖拽部署、表单处理、无服务器函数</p>
+                        <div class="mt-4">
+                            <span class="inline-block bg-teal-100 text-teal-800 text-xs px-2 py-1 rounded-full">易用</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- GitHub Pages 部署指南 -->
+        <section id="github-pages" class="mb-12 fade-in">
+            <div class="step-card bg-white rounded-lg shadow-md p-8">
+                <div class="flex items-center mb-6">
+                    <i class="fa fa-github text-3xl text-gray-800 mr-4"></i>
+                    <h2 class="text-3xl font-bold text-gray-900">GitHub Pages 部署</h2>
+                </div>
+                
+                <div class="space-y-8">
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-blue-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">1</span>
+                            创建 GitHub 仓库
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">访问 <a href="https://github.com/new" target="_blank" class="text-blue-600 hover:underline">GitHub</a> 创建新的仓库</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-2">
+                                <li>仓库名称建议使用 <code class="bg-gray-100 px-2 py-1 rounded">todolist</code> 或 <code class="bg-gray-100 px-2 py-1 rounded">你的用户名.github.io</code></li>
+                                <li>设置为公开仓库</li>
+                                <li>不要初始化 README 文件</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-blue-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">2</span>
+                            上传文件到仓库
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">将项目文件上传到 GitHub 仓库</p>
+                            <div class="relative">
+                                <div class="code-block">
+                                    <button class="copy-btn" onclick="copyCode(this)">
+                                        <i class="fa fa-copy"></i> 复制
+                                    </button>
+                                    <pre># 克隆仓库（替换为你的仓库地址）
+git clone https://github.com/你的用户名/仓库名.git
+cd 仓库名
+
+# 复制项目文件到仓库目录
+cp /path/to/your/todolist/* .
+
+# 添加文件到 Git
+git add .
+git commit -m "Initial commit"
+git push origin main</pre>
                                 </div>
                             </div>
                         </div>
-                        
-                        <!-- 步骤 4 -->
-                        <div class="flex">
-                            <div class="step-number">4</div>
-                            <div>
-                                <h4 class="text-lg font-medium mb-2">访问应用</h4>
-                                <p class="text-text-secondary">
-                                    在浏览器中输入您的服务器地址或域名，例如 <code class="bg-gray-100 px-1 py-0.5 rounded">http://your-server.com/todo-list</code> 或 <code class="bg-gray-100 px-1 py-0.5 rounded">http://todo.yourdomain.com</code>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-blue-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">3</span>
+                            启用 GitHub Pages
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">在仓库设置中启用 GitHub Pages</p>
+                            <ol class="list-decimal list-inside text-gray-600 space-y-2">
+                                <li>进入仓库页面，点击 <strong>Settings</strong></li>
+                                <li>向下滚动到 <strong>Pages</strong> 部分</li>
+                                <li>在 <strong>Source</strong> 下拉菜单中选择 <code class="bg-gray-100 px-2 py-1 rounded">Deploy from a branch</code></li>
+                                <li>选择 <code class="bg-gray-100 px-2 py-1 rounded">main</code> 分支和 <code class="bg-gray-100 px-2 py-1 rounded">/(root)</code> 文件夹</li>
+                                <li>点击 <strong>Save</strong></li>
+                            </ol>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-blue-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">4</span>
+                            访问你的应用
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">等待几分钟后，访问你的应用</p>
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                                <p class="text-green-800">
+                                    <i class="fa fa-check-circle mr-2"></i>
+                                    应用地址：<code class="bg-green-100 px-2 py-1 rounded">https://你的用户名.github.io/仓库名</code>
                                 </p>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- 数据存储说明 -->
-        <section class="bg-white rounded-xl shadow-card p-6 mb-8 animate-fade-in">
-            <h2 class="text-xl font-semibold mb-4 flex items-center">
-                <i class="fa fa-database text-primary mr-2"></i>
-                数据存储说明
-            </h2>
-            <p class="text-text-secondary mb-4">
-                无论您选择哪种部署方案，本应用的数据存储方式保持不变：
-            </p>
-            <ul class="list-disc pl-5 space-y-2 text-text-secondary">
-                <li>所有任务数据都存储在用户浏览器的 <code class="bg-gray-100 px-1 py-0.5 rounded">localStorage</code> 中</li>
-                <li>数据完全保存在用户本地，不会传输到服务器</li>
-                <li>不同用户之间的数据相互独立，互不干扰</li>
-                <li>清除浏览器缓存或使用隐私模式可能会导致数据丢失</li>
-            </ul>
-            
-            <div class="mt-6">
-                <h3 class="text-lg font-medium mb-2">如何验证数据是否存储在本地？</h3>
-                <ol class="list-decimal pl-5 space-y-2 text-text-secondary">
-                    <li>在浏览器中打开已部署的应用</li>
-                    <li>添加一些测试任务</li>
-                    <li>打开浏览器的开发者工具（通常按 F12 或 Ctrl+Shift+I）</li>
-                    <li>切换到 "Application" 或 "Storage" 选项卡</li>
-                    <li>在左侧导航中找到并点击 "Local Storage"</li>
-                    <li>您应该能看到一个名为 "tasks" 的条目，其中包含您添加的任务数据</li>
-                </ol>
+        </section>
+        
+        <!-- Vercel 部署指南 -->
+        <section id="vercel" class="mb-12 fade-in">
+            <div class="step-card bg-white rounded-lg shadow-md p-8">
+                <div class="flex items-center mb-6">
+                    <i class="fa fa-bolt text-3xl text-purple-600 mr-4"></i>
+                    <h2 class="text-3xl font-bold text-gray-900">Vercel 部署</h2>
+                </div>
+                
+                <div class="space-y-8">
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-purple-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">1</span>
+                            注册 Vercel 账号
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">访问 <a href="https://vercel.com" target="_blank" class="text-purple-600 hover:underline">Vercel</a> 注册账号</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-2">
+                                <li>可以使用 GitHub 账号直接登录</li>
+                                <li>提供免费额度，适合个人项目</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-purple-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">2</span>
+                            导入 GitHub 仓库
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">将 GitHub 仓库导入到 Vercel</p>
+                            <ol class="list-decimal list-inside text-gray-600 space-y-2">
+                                <li>登录 Vercel 后，点击 <strong>New Project</strong></li>
+                                <li>选择 <strong>Import Git Repository</strong></li>
+                                <li>授权 Vercel 访问你的 GitHub 仓库</li>
+                                <li>选择你的待办事项列表仓库</li>
+                                <li>点击 <strong>Import</strong></li>
+                            </ol>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-purple-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">3</span>
+                            配置项目设置
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">配置部署设置（通常保持默认即可）</p>
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                <p class="text-blue-800">
+                                    <i class="fa fa-info-circle mr-2"></i>
+                                    对于静态网站，Vercel 会自动检测并配置正确的设置
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-purple-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">4</span>
+                            部署和访问
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">点击部署按钮，等待部署完成</p>
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                                <p class="text-green-800">
+                                    <i class="fa fa-check-circle mr-2"></i>
+                                    部署完成后，Vercel 会提供一个默认域名，如：<code class="bg-green-100 px-2 py-1 rounded">https://project-name.vercel.app</code>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
-
-        <!-- 部署后的验证 -->
-        <section class="bg-white rounded-xl shadow-card p-6 mb-8 animate-fade-in">
-            <h2 class="text-xl font-semibold mb-4 flex items-center">
-                <i class="fa fa-check-circle text-primary mr-2"></i>
-                部署后的验证
-            </h2>
-            <p class="text-text-secondary mb-4">
-                部署完成后，建议进行以下验证：
-            </p>
-            <ul class="list-disc pl-5 space-y-2 text-text-secondary">
-                <li>在不同浏览器中访问您的应用</li>
-                <li>添加一些测试任务，然后刷新页面，确认数据是否正确保存</li>
-                <li>测试任务的添加、标记完成和删除功能是否正常工作</li>
-            </ul>
+        
+        <!-- Netlify 部署指南 -->
+        <section id="netlify" class="mb-12 fade-in">
+            <div class="step-card bg-white rounded-lg shadow-md p-8">
+                <div class="flex items-center mb-6">
+                    <i class="fa fa-cloud text-3xl text-teal-600 mr-4"></i>
+                    <h2 class="text-3xl font-bold text-gray-900">Netlify 部署</h2>
+                </div>
+                
+                <div class="space-y-8">
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-teal-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">1</span>
+                            注册 Netlify 账号
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">访问 <a href="https://netlify.com" target="_blank" class="text-teal-600 hover:underline">Netlify</a> 注册账号</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-2">
+                                <li>提供免费额度，适合个人和小型项目</li>
+                                <li>支持拖拽部署，操作简单</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-teal-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">2</span>
+                            拖拽部署（最简单方法）
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">直接拖拽项目文件夹到 Netlify</p>
+                            <ol class="list-decimal list-inside text-gray-600 space-y-2">
+                                <li>登录 Netlify 后，进入控制台</li>
+                                <li>找到页面底部的拖拽区域</li>
+                                <li>将你的项目文件夹拖拽到该区域</li>
+                                <li>Netlify 会自动部署并生成域名</li>
+                            </ol>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-teal-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">3</span>
+                            Git 连接部署
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">连接 GitHub/GitLab 仓库进行自动部署</p>
+                            <ol class="list-decimal list-inside text-gray-600 space-y-2">
+                                <li>点击 <strong>New site from Git</strong></li>
+                                <li>选择 Git 提供商（GitHub、GitLab 等）</li>
+                                <li>授权并选择你的仓库</li>
+                                <li>配置构建设置（通常保持默认）</li>
+                                <li>点击 <strong>Deploy site</strong></li>
+                            </ol>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">
+                            <span class="bg-teal-600 text-white rounded-full w-8 h-8 inline-flex items-center justify-center mr-3">4</span>
+                            访问和管理
+                        </h3>
+                        <div class="ml-11">
+                            <p class="text-gray-600 mb-4">部署完成后，可以自定义域名和其他设置</p>
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                                <p class="text-green-800">
+                                    <i class="fa fa-check-circle mr-2"></i>
+                                    部署完成后，Netlify 会提供默认域名，如：<code class="bg-green-100 px-2 py-1 rounded">https://amazing-name.netlify.app</code>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
-
-        <!-- 故障排除 -->
-        <section class="bg-white rounded-xl shadow-card p-6 mb-8 animate-fade-in">
-            <h2 class="text-xl font-semibold mb-4 flex items-center">
-                <i class="fa fa-exclamation-triangle text-primary mr-2"></i>
-                故障排除
-            </h2>
-            <p class="text-text-secondary mb-4">
-                如果遇到问题，请检查：
-            </p>
-            <ul class="list-disc pl-5 space-y-2 text-text-secondary">
-                <li>文件是否正确上传到服务器</li>
-                <li>服务器的文件权限是否正确设置</li>
-                <li>Web 服务器配置是否正确</li>
-                <li>浏览器控制台是否有错误信息</li>
-            </ul>
+        
+        <!-- 常见问题 -->
+        <section class="mb-12 fade-in">
+            <div class="step-card bg-white rounded-lg shadow-md p-8">
+                <div class="flex items-center mb-6">
+                    <i class="fa fa-question-circle text-3xl text-orange-600 mr-4"></i>
+                    <h2 class="text-3xl font-bold text-gray-900">常见问题</h2>
+                </div>
+                
+                <div class="space-y-6">
+                    <div class="border-b border-gray-200 pb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">部署后数据会丢失吗？</h3>
+                        <p class="text-gray-600">不会。应用使用浏览器的 localStorage 存储数据，数据保存在用户本地，与部署平台无关。但请注意，清除浏览器数据会导致任务丢失。</p>
+                    </div>
+                    
+                    <div class="border-b border-gray-200 pb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">可以绑定自定义域名吗？</h3>
+                        <p class="text-gray-600">可以。GitHub Pages、Vercel 和 Netlify 都支持自定义域名，具体设置方法请参考各平台的文档。</p>
+                    </div>
+                    
+                    <div class="border-b border-gray-200 pb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">部署需要费用吗？</h3>
+                        <p class="text-gray-600">基础部署都是免费的。GitHub Pages、Vercel 和 Netlify 都提供免费套餐，适合个人和小型项目使用。</p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">如何更新已部署的应用？</h3>
+                        <p class="text-gray-600">更新代码后，重新部署即可。GitHub Pages 会自动更新，Vercel 和 Netlify 会触发自动重新部署。</p>
+                    </div>
+                </div>
+            </div>
         </section>
-
-        <!-- 返回主应用 -->
-        <div class="text-center mb-8">
-            <a href="index.html" class="btn-primary inline-flex items-center">
-                <i class="fa fa-arrow-left mr-2"></i>
-                返回待办事项应用
-            </a>
+        
+        <!-- 最佳实践 -->
+        <section class="mb-12 fade-in">
+            <div class="step-card bg-white rounded-lg shadow-md p-8">
+                <div class="flex items-center mb-6">
+                    <i class="fa fa-lightbulb-o text-3xl text-yellow-600 mr-4"></i>
+                    <h2 class="text-3xl font-bold text-gray-900">最佳实践</h2>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-blue-900 mb-3">
+                            <i class="fa fa-shield mr-2"></i>HTTPS 部署
+                        </h3>
+                        <p class="text-blue-800">确保使用 HTTPS 协议部署，这样可以保证 localStorage 正常工作，并提供更好的安全性。</p>
+                    </div>
+                    
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-green-900 mb-3">
+                            <i class="fa fa-mobile mr-2"></i>响应式设计
+                        </h3>
+                        <p class="text-green-800">应用已经实现了响应式设计，确保在各种设备上都能正常使用。</p>
+                    </div>
+                    
+                    <div class="bg-purple-50 border border-purple-200 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-purple-900 mb-3">
+                            <i class="fa fa-database mr-2"></i>数据备份
+                        </h3>
+                        <p class="text-purple-800">建议用户定期导出重要数据，因为 localStorage 数据可能因浏览器清理而丢失。</p>
+                    </div>
+                    
+                    <div class="bg-orange-50 border border-orange-200 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-orange-900 mb-3">
+                            <i class="fa fa-rocket mr-2"></i>性能优化
+                        </h3>
+                        <p class="text-orange-800">使用 CDN 加载外部资源，确保快速加载和良好的用户体验。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 技术支持 -->
+        <section class="fade-in">
+            <div class="step-card bg-white rounded-lg shadow-md p-8">
+                <div class="flex items-center mb-6">
+                    <i class="fa fa-life-ring text-3xl text-red-600 mr-4"></i>
+                    <h2 class="text-3xl font-bold text-gray-900">技术支持</h2>
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-6">
+                    <p class="text-gray-700 mb-4">如果在部署过程中遇到问题，可以通过以下方式获取帮助：</p>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="flex items-center space-x-3">
+                            <i class="fa fa-book text-blue-600"></i>
+                            <span class="text-gray-700">查看各平台的官方文档</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <i class="fa fa-github text-gray-800"></i>
+                            <span class="text-gray-700">在 GitHub 上提交 Issue</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <i class="fa fa-comments text-green-600"></i>
+                            <span class="text-gray-700">参与社区讨论</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <i class="fa fa-search text-purple-600"></i>
+                            <span class="text-gray-700">搜索相关问题和解决方案</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+    
+    <!-- 通知提示 -->
+    <div id="notification" class="notification hidden">
+        <div class="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg">
+            <div class="flex items-center">
+                <i class="fa fa-check-circle mr-2"></i>
+                <span id="notificationText">代码已复制到剪贴板</span>
+            </div>
         </div>
     </div>
-
+    
     <!-- 页脚 -->
-    <footer class="mt-12 py-6 text-center text-text-secondary text-sm">
-        <p>© 2025 待办事项列表 | 本地部署版</p>
+    <footer class="bg-gray-800 text-white py-8 mt-16">
+        <div class="container mx-auto px-4 text-center">
+            <p class="mb-2">待办事项列表应用 - 部署指南</p>
+            <p class="text-gray-400 text-sm">简洁高效的任务管理工具</p>
+        </div>
     </footer>
-
-    <!-- JavaScript -->
+    
     <script>
-        // 部署选项卡切换
-        document.addEventListener('DOMContentLoaded', () => {
-            const tabs = document.querySelectorAll('.deployment-tab');
-            const sections = document.querySelectorAll('.deployment-section');
+        // 复制代码功能
+        function copyCode(button) {
+            const codeBlock = button.parentElement.querySelector('pre');
+            const text = codeBlock.textContent;
             
-            tabs.forEach(tab => {
-                tab.addEventListener('click', () => {
-                    // 获取选项卡ID
-                    const tabId = tab.id;
-                    const contentId = tabId.replace('tab-', 'content-');
-                    
-                    // 更新选项卡样式
-                    tabs.forEach(t => {
-                        t.classList.remove('border-primary', 'text-primary');
-                        t.classList.add('text-gray-500', 'hover:text-gray-700', 'hover:border-gray-300', 'border-transparent');
-                    });
-                    tab.classList.remove('text-gray-500', 'hover:text-gray-700', 'hover:border-gray-300', 'border-transparent');
-                    tab.classList.add('border-primary', 'text-primary');
-                    
-                    // 显示对应内容
-                    sections.forEach(section => {
-                        section.classList.add('hidden');
-                    });
-                    document.getElementById(contentId).classList.remove('hidden');
+            navigator.clipboard.writeText(text).then(() => {
+                // 显示复制成功提示
+                button.innerHTML = '<i class="fa fa-check"></i> 已复制';
+                button.classList.add('copied');
+                
+                showNotification('代码已复制到剪贴板');
+                
+                // 恢复按钮状态
+                setTimeout(() => {
+                    button.innerHTML = '<i class="fa fa-copy"></i> 复制';
+                    button.classList.remove('copied');
+                }, 2000);
+            }).catch(err => {
+                console.error('复制失败:', err);
+                showNotification('复制失败，请手动复制', 'error');
+            });
+        }
+        
+        // 滚动到指定部分
+        function scrollToSection(sectionId) {
+            const element = document.getElementById(sectionId);
+            if (element) {
+                element.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
                 });
+            }
+        }
+        
+        // 显示通知
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notificationText.textContent = message;
+            notification.classList.remove('hidden');
+            
+            if (type === 'error') {
+                notification.querySelector('div').className = 'bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg';
+                notification.querySelector('i').className = 'fa fa-exclamation-circle mr-2';
+            } else {
+                notification.querySelector('div').className = 'bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg';
+                notification.querySelector('i').className = 'fa fa-check-circle mr-2';
+            }
+            
+            setTimeout(() => {
+                notification.classList.add('hidden');
+            }, 3000);
+        }
+        
+        // 页面加载动画
+        document.addEventListener('DOMContentLoaded', () => {
+            document.body.classList.add('fade-in');
+            
+            // 为所有卡片添加渐入动画
+            const cards = document.querySelectorAll('.step-card, .platform-card');
+            cards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    card.style.transition = 'all 0.6s ease';
+                    
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 100);
+                }, index * 100);
+            });
+        });
+        
+        // 平滑滚动到锚点
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
             });
         });
     </script>
