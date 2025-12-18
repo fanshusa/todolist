@@ -442,6 +442,7 @@ class TaskManager {
             `;
         }).join('');
         this.renderAttachmentsForList(filteredTasks);
+        if (window.replaceFaIcons) window.replaceFaIcons();
     }
     async updateTask(id, fields) {
         const t = this.tasks.find(x => x.id === id);
