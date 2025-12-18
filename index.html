@@ -27,8 +27,35 @@
         })();
     </script>
 
-    <!-- Font Awesome (使用 jsDelivr 替代 cdnjs) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <!-- Font Awesome 多源回退加载 -->
+    <link rel="preconnect" href="https://cdn.bootcdn.net">
+    <link rel="dns-prefetch" href="//cdn.bootcdn.net">
+    <link rel="preconnect" href="https://staticfile.org">
+    <link rel="dns-prefetch" href="//staticfile.org">
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="dns-prefetch" href="//unpkg.com">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
+    <script>
+        (function () {
+            var sources = [
+                'https://cdn.bootcdn.net/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css',
+                'https://staticfile.org/font-awesome/4.7.0/css/font-awesome.min.css',
+                'https://unpkg.com/font-awesome@4.7.0/css/font-awesome.min.css',
+                'https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css'
+            ];
+            var i = 0;
+            function load(href) {
+                var l = document.createElement('link');
+                l.rel = 'stylesheet';
+                l.href = href;
+                l.onload = function () { /* loaded */ };
+                l.onerror = function () { i++; if (i < sources.length) load(sources[i]); };
+                document.head.appendChild(l);
+            }
+            load(sources[i]);
+        })();
+    </script>
 
     <style>
         /* 自定义动画 */
